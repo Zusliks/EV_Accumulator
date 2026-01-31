@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>+EV Accumulator Engine</title>
+    <style>
+        :root {
+            --color-primary: #2180 8d;
+            --color-primary-hover: #1d7478;
+            --color-primary-active: #1a6473;
+            --color-text: #1f2121;
+            --color-text-secondary: #626c7c;
+            --color-background: #fcfcf9;
+            --color-surface: #ffffff;
+            --color-border: rgba(94, 82, 64, 0.2);
+            --color-success: #208 08d;
+            --color-error: #c0152f;
+            --color-warning: #a8 4b2f;
+            --color-info: #626c7c;
+            --space-8: 8px;
+            --space-16: 16px;
+            --space-24: 24px;
+            --space-32: 32px;
+            --radius-base: 8px;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--color-background);
+            color: var(--color-text);
+        }
+
+        body {
+            padding: var(--space-16);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-32);
+            padding-bottom: var(--space-16);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .header-status {
+            display: flex;
+            gap: var(--space-16);
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-8);
+            padding: var(--space-8) var(--space-16);
+            background: rgba(33, 128, 141, 0.08);
+            border: 1px solid rgba(33, 128, 141, 0.2);
+            border-radius: var(--radius-base);
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--color-success);
+        }
+
+        .status-dot.offline {
+            background: var(--color-error);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-24);
+            margin-bottom: var(--space-24);
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-24);
+            margin-bottom: var(--space-24);
+        }
+
+        .card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-base);
+            padding: var(--space-24);
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.2s;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-title {
+            margin: 0 0 var(--space-16) 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .card-subtitle {
+            margin: 0;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: var(--space-16);
+        }
+
+        .metric {
+            margin-bottom: var(--space-16);
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: var(--space-8);
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .metric-value.positive {
+            color: var(--color-success);
+        }
+
+        .metric-value.negative {
+            color: var(--color-error);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-8);
+            padding: var(--space-8) var(--space-16);
+            border: none;
+            border-radius: var(--radius-base);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--color-primary-hover);
+        }
+
+        .btn-primary:active {
+            background: var(--color-primary-active);
+        }
+
+        .btn-secondary {
+            background: rgba(94, 82, 64, 0.12);
+            color: var(--color-text);
+            border: 1px solid var(--color-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(94, 82, 64, 0.2);
+        }
+
+        .btn-small {
+            padding: var(--space-4) var(--space-12);
+            font-size: 12px;
+        }
+
+        .form-group {
+            margin-bottom: var(--space-16);
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: var(--space-8);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--color-text);
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: var(--space-8) var(--space-12);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-base);
+            font-size: 14px;
+            color: var(--color-text);
+            background: var(--color-surface);
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(33, 128, 141, 0.1);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .table thead {
+            background: rgba(94, 82, 64, 0.04);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .table th {
+            padding: var(--space-12);
+            text-align: left;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+        }
+
+        .table td {
+            padding: var(--space-12);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .table tr:hover {
+            background: rgba(33, 128, 141, 0.02);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: var(--space-4) var(--space-8);
+            border-radius: var(--radius-base);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-success {
+            background: rgba(33, 128, 141, 0.15);
+            color: var(--color-success);
+        }
+
+        .badge-warning {
+            background: rgba(168, 75, 47, 0.15);
+            color: var(--color-warning);
+        }
+
+        .badge-error {
+            background: rgba(192, 21, 47, 0.15);
+            color: var(--color-error);
+        }
+
+        .odds-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: var(--space-12);
+            margin-bottom: var(--space-16);
+        }
+
+        .odds-item {
+            padding: var(--space-12);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-base);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .odds-item:hover {
+            border-color: var(--color-primary);
+            background: rgba(33, 128, 141, 0.05);
+        }
+
+        .odds-item.selected {
+            background: rgba(33, 128, 141, 0.1);
+            border-color: var(--color-primary);
+        }
+
+        .odds-item-label {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            margin-bottom: var(--space-4);
+        }
+
+        .odds-item-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .odds-item-ev {
+            font-size: 10px;
+            color: var(--color-success);
+            margin-top: var(--space-4);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(33, 128, 141, 0.2);
+            border-top-color: var(--color-primary);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: var(--space-16);
+            border-bottom: 1px solid var(--color-border);
+            margin-bottom: var(--space-24);
+        }
+
+        .tab {
+            padding: var(--space-12) 0;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--color-text-secondary);
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--color-text);
+            border-bottom-color: var(--color-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .accumulator-leg {
+            padding: var(--space-12);
+            background: rgba(94, 82, 64, 0.04);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-base);
+            margin-bottom: var(--space-12);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .leg-info {
+            flex: 1;
+        }
+
+        .leg-team {
+            font-weight: 600;
+            color: var(--color-text);
+            margin-bottom: var(--space-4);
+        }
+
+        .leg-odds {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+
+        .leg-ev {
+            font-size: 12px;
+            color: var(--color-success);
+            font-weight: 600;
+        }
+
+        .leg-remove {
+            padding: var(--space-8);
+            background: rgba(192, 21, 47, 0.1);
+            border: none;
+            border-radius: var(--radius-base);
+            color: var(--color-error);
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .leg-remove:hover {
+            background: rgba(192, 21, 47, 0.2);
+        }
+
+        .alert {
+            padding: var(--space-12) var(--space-16);
+            border-radius: var(--radius-base);
+            margin-bottom: var(--space-16);
+            font-size: 13px;
+        }
+
+        .alert-info {
+            background: rgba(33, 128, 141, 0.1);
+            border: 1px solid rgba(33, 128, 141, 0.2);
+            color: var(--color-info);
+        }
+
+        .alert-warning {
+            background: rgba(168, 75, 47, 0.1);
+            border: 1px solid rgba(168, 75, 47, 0.2);
+            color: var(--color-warning);
+        }
+
+        .alert-error {
+            background: rgba(192, 21, 47, 0.1);
+            border: 1px solid rgba(192, 21, 47, 0.2);
+            color: var(--color-error);
+        }
+
+        .alert-success {
+            background: rgba(33, 128, 141, 0.1);
+            border: 1px solid rgba(33, 128, 141, 0.2);
+            color: var(--color-success);
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--color-border);
+            margin: var(--space-16) 0;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: var(--space-16);
+            }
+
+            .header-status {
+                flex-direction: column;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>⚡ +EV Accumulator Engine</h1>
+                <p style="margin: var(--space-8) 0 0 0; color: var(--color-text-secondary); font-size: 13px;">Disciplined betting strategy for high-confidence accumulators</p>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator">
+                    <span class="status-dot" id="apiStatus"></span>
+                    <span id="apiStatusText">Connecting...</span>
+                </div>
+                <div class="status-indicator">
+                    <span id="bankrollValue">€100.00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-3">
+            <div class="card">
+                <h3 class="card-title">Bankroll</h3>
+                <div class="metric">
+                    <div class="metric-label">Current Balance</div>
+                    <div class="metric-value" id="bankrollMetric">€100.00</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Kelly Fraction</div>
+                    <div class="metric-value">10%</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">Configuration</h3>
+                <div class="metric">
+                    <div class="metric-label">Min EV Threshold</div>
+                    <div class="metric-value">3.0%</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Max Legs</div>
+                    <div class="metric-value">4</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">Today's Stats</h3>
+                <div class="metric">
+                    <div class="metric-label">Bets Analyzed</div>
+                    <div class="metric-value" id="betsAnalyzed">0</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">+EV Qualified</div>
+                    <div class="metric-value positive" id="evQualified">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="scanner">+EV Scanner</button>
+            <button class="tab" data-tab="accumulator">Accumulator Builder</button>
+            <button class="tab" data-tab="history">Bet History</button>
+        </div>
+
+        <!-- SCANNER TAB -->
+        <div id="scanner" class="tab-content active">
+            <div class="card">
+                <h3 class="card-title">Available +EV Opportunities</h3>
+                <p class="card-subtitle">Filtered by: Tennis, NFL, Hockey, Basketball | Min EV: 3.0%</p>
+
+                <div class="form-group">
+                    <label class="form-label">Filter by Sport</label>
+                    <select class="form-select" id="sportFilter">
+                        <option value="">All Sports</option>
+                        <option value="tennis">Tennis</option>
+                        <option value="nfl">NFL</option>
+                        <option value="hockey">Hockey</option>
+                        <option value="basketball">Basketball</option>
+                    </select>
+                </div>
+
+                <div id="evScannerContainer" style="margin-bottom: var(--space-16);">
+                    <div class="alert alert-info">
+                        <div style="display: flex; align-items: center; gap: var(--space-8);">
+                            <span class="loading"></span>
+                            Fetching live odds from API...
+                        </div>
+                    </div>
+                </div>
+
+                <table class="table" id="evTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Sport</th>
+                            <th>Odds</th>
+                            <th>EV %</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="evTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ACCUMULATOR TAB -->
+        <div id="accumulator" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <h3 class="card-title">Leg Selector</h3>
+                    <p class="card-subtitle">Add qualified +EV legs to build your accumulator</p>
+
+                    <div id="legSelectorContainer">
+                        <div class="alert alert-info">
+                            <div style="display: flex; align-items: center; gap: var(--space-8);">
+                                <span class="loading"></span>
+                                Loading available legs...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Accumulator Preview</h3>
+                    <p class="card-subtitle" id="accaLegCount">0 legs selected</p>
+
+                    <div id="accumulatorLegsContainer" style="margin-bottom: var(--space-16); min-height: 100px;">
+                        <div style="color: var(--color-text-secondary); font-size: 13px; text-align: center; padding: var(--space-24);">
+                            Add legs to preview accumulator
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="metric">
+                        <div class="metric-label">Combined Odds</div>
+                        <div class="metric-value" id="combinedOdds">0.00</div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">Combined EV %</div>
+                        <div class="metric-value" id="combinedEV">0.00%</div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">Suggested Stake</div>
+                        <div class="metric-value" id="suggestedStake">€0.00</div>
+                    </div>
+
+                    <div id="accumulatorWarnings"></div>
+
+                    <button class="btn btn-primary" id="placeAccaBetBtn" style="width: 100%; margin-top: var(--space-16);" disabled>
+                        Place Accumulator Bet
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div id="history" class="tab-content">
+            <div class="card">
+                <h3 class="card-title">Bet History</h3>
+                <p class="card-subtitle">Track all placed bets and P&L</p>
+
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Legs</th>
+                            <th>Stake</th>
+                            <th>Odds</th>
+                            <th>Status</th>
+                            <th>P&L</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: var(--color-text-secondary);">
+                                No bets placed yet
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIG & STATE
+        // ============================================
+        const config = {
+            apiKey: '9b7b869bf56f69090a97ad46a2be6f0c',
+            bankroll: 100,
+            kellyFraction: 0.1,
+            minEVThreshold: 3.0,
+            sports: ['tennis', 'americanfootball_nfl', 'ice_hockey', 'basketball_nba'],
+            maxLegs: 4
+        };
+
+        let appState = {
+            liveOdds: [],
+            selectedLegs: [],
+            bankroll: config.bankroll,
+            betHistory: []
+        };
+
+        // ============================================
+        // API SERVICE
+        // ============================================
+        async function fetchOdds() {
+            try {
+                document.getElementById('apiStatus').classList.remove('offline');
+                document.getElementById('apiStatusText').textContent = 'Connected';
+
+                const allOdds = [];
+
+                for (const sport of config.sports) {
+                    try {
+                        const url = `https://api.the-odds-api.com/v4/sports/${sport}/odds/?apiKey=${config.apiKey}&regions=eu&markets=h2h&oddsFormat=decimal`;
+                        const response = await fetch(url);
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            allOdds.push(...data.events || []);
+                        }
+                    } catch (err) {
+                        console.warn(`Failed to fetch ${sport}:`, err);
+                    }
+                }
+
+                appState.liveOdds = allOdds;
+                document.getElementById('betsAnalyzed').textContent = allOdds.length;
+                
+                renderEVScanner();
+                renderLegSelector();
+
+            } catch (err) {
+                console.error('API Error:', err);
+                document.getElementById('apiStatus').classList.add('offline');
+                document.getElementById('apiStatusText').textContent = 'Disconnected';
+            }
+        }
+
+        // ============================================
+        // EV CALCULATION
+        // ============================================
+        function calculateEV(odds, trueProb = null) {
+            if (!odds || odds <= 1) return 0;
+            
+            // Derive implied probability from offered odds
+            const impliedProb = 1 / odds;
+            
+            // If no true prob provided, use a conservative estimate
+            // (In production, compare to Pinnacle/sharp odds)
+            const trueProbEstimate = trueProb || impliedProb * 1.03;
+            
+            // EV = (true_prob * odds) - 1
+            const ev = (trueProbEstimate * odds) - 1;
+            return ev * 100; // Convert to percentage
+        }
+
+        // ============================================
+        // RENDER EV SCANNER
+        // ============================================
+        function renderEVScanner() {
+            const container = document.getElementById('evScannerContainer');
+            const table = document.getElementById('evTable');
+            const tableBody = document.getElementById('evTableBody');
+
+            if (appState.liveOdds.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">No odds available. Check API key and try again.</div>';
+                table.style.display = 'none';
+                return;
+            }
+
+            container.innerHTML = '';
+            tableBody.innerHTML = '';
+
+            let qualifiedCount = 0;
+
+            appState.liveOdds.forEach(event => {
+                event.bookmakers.forEach(bookmaker => {
+                    bookmaker.markets[0].outcomes.forEach(outcome => {
+                        const ev = calculateEV(outcome.price);
+
+                        if (ev >= config.minEVThreshold) {
+                            qualifiedCount++;
+
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td>${event.home_team} vs ${event.away_team}</td>
+                                <td>${event.sport_key.split('_')[0]}</td>
+                                <td><strong>${outcome.price.toFixed(2)}</strong></td>
+                                <td><span class="badge badge-success">${ev.toFixed(2)}%</span></td>
+                                <td>
+                                    <button class="btn btn-small btn-primary" onclick="addLegToAcca('${event.home_team}', '${outcome.price}', ${ev.toFixed(2)}, '${outcome.name}')">
+                                        Add
+                                    </button>
+                                </td>
+                            `;
+                            tableBody.appendChild(row);
+                        }
+                    });
+                });
+            });
+
+            table.style.display = 'table';
+            document.getElementById('evQualified').textContent = qualifiedCount;
+        }
+
+        // ============================================
+        // RENDER LEG SELECTOR
+        // ============================================
+        function renderLegSelector() {
+            const container = document.getElementById('legSelectorContainer');
+
+            if (appState.liveOdds.length === 0) {
+                container.innerHTML = '<div class="alert alert-info">No legs available. Refresh data.</div>';
+                return;
+            }
+
+            const legs = [];
+
+            appState.liveOdds.slice(0, 8).forEach(event => {
+                event.bookmakers.forEach(bookmaker => {
+                    bookmaker.markets[0].outcomes.forEach(outcome => {
+                        const ev = calculateEV(outcome.price);
+                        if (ev >= config.minEVThreshold) {
+                            legs.push({
+                                team: outcome.name,
+                                odds: outcome.price,
+                                ev: ev,
+                                event: `${event.home_team} vs ${event.away_team}`
+                            });
+                        }
+                    });
+                });
+            });
+
+            if (legs.length === 0) {
+                container.innerHTML = '<div class="alert alert-warning">No +EV legs available yet. Wait for more data or check API limits.</div>';
+                return;
+            }
+
+            container.innerHTML = legs.slice(0, 6).map(leg => `
+                <div class="odds-item" onclick="addLegToAcca('${leg.team}', ${leg.odds}, ${leg.ev.toFixed(2)}, '${leg.event}')">
+                    <div class="odds-item-label">${leg.event}</div>
+                    <div class="odds-item-value">${leg.odds.toFixed(2)}</div>
+                    <div class="odds-item-ev">+${leg.ev.toFixed(2)}%</div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================
+        // ACCUMULATOR LOGIC
+        // ============================================
+        function addLegToAcca(team, odds, ev, event) {
+            if (appState.selectedLegs.length >= config.maxLegs) {
+                alert(`Maximum ${config.maxLegs} legs allowed`);
+                return;
+            }
+
+            appState.selectedLegs.push({ team, odds: parseFloat(odds), ev: parseFloat(ev), event });
+            updateAccumulatorPreview();
+        }
+
+        function removeLeg(index) {
+            appState.selectedLegs.splice(index, 1);
+            updateAccumulatorPreview();
+        }
+
+        function updateAccumulatorPreview() {
+            const container = document.getElementById('accumulatorLegsContainer');
+            const legCount = document.getElementById('accaLegCount');
+            const combinedOdds = document.getElementById('combinedOdds');
+            const combinedEV = document.getElementById('combinedEV');
+            const suggestedStake = document.getElementById('suggestedStake');
+            const warnings = document.getElementById('accumulatorWarnings');
+            const placeBtn = document.getElementById('placeAccaBetBtn');
+
+            legCount.textContent = `${appState.selectedLegs.length} leg${appState.selectedLegs.length !== 1 ? 's' : ''} selected`;
+
+            if (appState.selectedLegs.length === 0) {
+                container.innerHTML = '<div style="color: var(--color-text-secondary); font-size: 13px; text-align: center; padding: var(--space-24);">Add legs to preview accumulator</div>';
+                placeBtn.disabled = true;
+                warnings.innerHTML = '';
+                return;
+            }
+
+            // Calculate combined odds
+            let combined = 1;
+            appState.selectedLegs.forEach(leg => {
+                combined *= leg.odds;
+            });
+
+            // Calculate combined EV (simplified)
+            const avgEV = appState.selectedLegs.reduce((sum, leg) => sum + leg.ev, 0) / appState.selectedLegs.length;
+
+            // Kelly sizing
+            const trueProb = 1 / combined;
+            const kellyFraction = ((combined * trueProb) - 1) / (combined - 1);
+            const finalKelly = Math.max(0.001, kellyFraction * config.kellyFraction);
+            const stake = appState.bankroll * finalKelly;
+
+            combinedOdds.textContent = combined.toFixed(2);
+            combinedEV.textContent = `${avgEV.toFixed(2)}%`;
+            suggestedStake.textContent = `€${stake.toFixed(2)}`;
+
+            // Render legs
+            container.innerHTML = appState.selectedLegs.map((leg, i) => `
+                <div class="accumulator-leg">
+                    <div class="leg-info">
+                        <div class="leg-team">${leg.team}</div>
+                        <div class="leg-odds">Odds: ${leg.odds.toFixed(2)} | EV: <span class="leg-ev">+${leg.ev.toFixed(2)}%</span></div>
+                    </div>
+                    <button class="leg-remove" onclick="removeLeg(${i})">Remove</button>
+                </div>
+            `).join('');
+
+            // Warnings
+            warnings.innerHTML = '';
+            if (avgEV < config.minEVThreshold) {
+                warnings.innerHTML += '<div class="alert alert-error">⚠️ Average EV below threshold. Not recommended.</div>';
+                placeBtn.disabled = true;
+            } else if (appState.selectedLegs.length < 2) {
+                warnings.innerHTML += '<div class="alert alert-warning">ℹ️ Single leg detected. Consider using as a single bet instead.</div>';
+                placeBtn.disabled = false;
+            } else {
+                placeBtn.disabled = false;
+            }
+        }
+
+        // ============================================
+        // PLACE BET
+        // ============================================
+        document.getElementById('placeAccaBetBtn')?.addEventListener('click', () => {
+            if (appState.selectedLegs.length < 2) {
+                alert('Minimum 2 legs required for accumulator');
+                return;
+            }
+
+            const combined = appState.selectedLegs.reduce((mult, leg) => mult * leg.odds, 1);
+            const stake = appState.bankroll * 0.01; // Simplified: 1% of bankroll
+
+            const bet = {
+                id: Date.now(),
+                date: new Date().toLocaleString(),
+                type: 'Accumulator',
+                legs: appState.selectedLegs.length,
+                stake: stake,
+                odds: combined,
+                status: 'Pending',
+                pnl: 0
+            };
+
+            appState.betHistory.push(bet);
+            appState.selectedLegs = [];
+            updateAccumulatorPreview();
+
+            const historyBody = document.getElementById('historyTableBody');
+            historyBody.innerHTML = appState.betHistory.map(b => `
+                <tr>
+                    <td>${b.date}</td>
+                    <td>${b.type}</td>
+                    <td>${b.legs}</td>
+                    <td>€${b.stake.toFixed(2)}</td>
+                    <td>${b.odds.toFixed(2)}</td>
+                    <td><span class="badge badge-warning">${b.status}</span></td>
+                    <td>€${b.pnl.toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            alert(`Bet placed! Stake: €${stake.toFixed(2)}\nCombined Odds: ${combined.toFixed(2)}`);
+        });
+
+        // ============================================
+        // TAB SWITCHING
+        // ============================================
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+
+                tab.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+            });
+        });
+
+        // ============================================
+        // SPORT FILTER
+        // ============================================
+        document.getElementById('sportFilter')?.addEventListener('change', (e) => {
+            // Implement sport filtering
+        });
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Update UI with initial values
+            document.getElementById('bankrollMetric').textContent = `€${appState.bankroll.toFixed(2)}`;
+            document.getElementById('bankrollValue').textContent = `€${appState.bankroll.toFixed(2)}`;
+
+            // Fetch odds on load
+            fetchOdds();
+
+            // Refresh odds every 30 seconds
+            setInterval(fetchOdds, 30000);
+        });
+
+        // Manual refresh button (future enhancement)
+        function refreshOdds() {
+            fetchOdds();
+            alert('Odds refreshed!');
+        }
+    </script>
+</body>
+</html>

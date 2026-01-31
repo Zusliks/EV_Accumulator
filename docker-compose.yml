@@ -1,0 +1,117 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for transactional data (bets, legs, snapshots)
+  postgres:
+    image: postgres:16-alpine
+    container_name: ev-postgres
+    environment:
+      POSTGRES_USER: evbetting
+      POSTGRES_PASSWORD: ev_secure_pass_123
+      POSTGRES_DB: accumulator_engine
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evbetting"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ev-network
+
+  # MongoDB for historical data and analytics
+  mongodb:
+    image: mongo:7.0
+    container_name: ev-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: evbetting
+      MONGO_INITDB_ROOT_PASSWORD: ev_mongo_pass_456
+      MONGO_INITDB_DATABASE: accumulator_engine
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ev-network
+
+  # Redis Cache for real-time odds and EV scores
+  redis:
+    image: redis:7-alpine
+    container_name: ev-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ev-network
+
+  # Backend API Server (Node.js/Express)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ev-backend
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://evbetting:ev_secure_pass_123@postgres:5432/accumulator_engine
+      MONGODB_URI: mongodb://evbetting:ev_mongo_pass_456@mongodb:27017/accumulator_engine?authSource=admin
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      API_KEY: 9b7b869bf56f69090a97ad46a2be6f0c
+      BANKROLL: 100
+      KELLY_FRACTION: 0.1
+      MIN_EV_THRESHOLD: 3.0
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ev-network
+    volumes:
+      - ./backend/src:/app/src
+
+  # Frontend (React development server)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ev-frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:3001
+      REACT_APP_WS_URL: ws://localhost:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - ev-network
+    volumes:
+      - ./frontend/src:/app/src
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  redis_data:
+
+networks:
+  ev-network:
+    driver: bridge
